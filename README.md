@@ -4,6 +4,43 @@
 
 **Основная метрика — Macro Recall@5.** При равенстве выше участник с большим nDCG@5. За работу можно получить 20 основных баллов и один бонусный.
 
+## Консольное решение
+
+Основная конфигурация `colpali` использует только изображения. В `hybrid` добавляются BM25 и BGE с чанкингом 256/64. Веса Weighted RRF в порядке ColPali, BM25, BGE равны 0,75, 0,20 и 0,05 при k=5. Обе конфигурации получили Recall@5 86,33% в [экспериментах Kaggle](expirements.ipynb). [Отчёт](REPORT.md) содержит метрики и разбор ошибок. [История запросов](PROMPTS.md) сохранена отдельно.
+
+Запускайте из корня репозитория в чистом окружении Linux на одной T4 с поддержкой CUDA 12.4. В Kaggle использован Python 3.13.16. Для решения используйте отдельные зависимости, исходный requirements.txt предназначен для baseline. При первом запуске нужен доступ к Hugging Face для скачивания открытых весов. Поиск выполняется локально.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-solution.txt
+export CUDA_VISIBLE_DEVICES=0
+python solution.py run --method colpali --split test
+```
+
+Эквивалентный запуск по этапам и вариант с гибридом
+
+```bash
+python solution.py index --method colpali
+python solution.py search --method colpali --split test
+python solution.py run --method hybrid --split test
+```
+
+`index` и `run` проверяют состав корпуса, содержимое JPEG, версию представления и контрольную сумму индекса. Они достраивают недостающие компоненты в `runs/indexes/`. Визуальный индекс общий. Ключ `--rebuild` принудительно пересоздаёт выбранные индексы. Используйте его после изменения окружения. Команда `search` требует готовых индексов. Все 927 страниц индексируются независимо от split.
+
+Для замера на полном корпусе и сверки с результатами Kaggle выполните
+
+```bash
+python solution.py index --method hybrid --rebuild
+python solution.py search --method colpali --split dev
+python solution.py search --method hybrid --split dev
+python -m unittest discover -s tests
+```
+
+Сводки сохраняются в `runs/<method>-index.json` и `runs/<method>-<split>.json`. Время построения в них относится к созданию компонентов, включая сохранённые замеры при повторном использовании. На dev проверяются четыре средних метрики с точностью вывода таблицы Kaggle (шесть знаков). При расхождении код завершения ненулевой, подробности по категориям остаются в сводке.
+
+Каждый поиск перезаписывает `runs/dev.jsonl` или `runs/test.jsonl`. На test автоматически запускается `submit.py --check`. По умолчанию отправки нет. Только если требуется отправка, заполните .env по инструкции ниже и добавьте `--submit` к `run` или `search` с `--split test`. Тогда после успешной проверки вызывается исходный submit.py без --check.
+
 ## Отправка в лидерборд
 
 После запуска [ноутбука](baseline.ipynb) или команд ниже у вас появится `runs/test.jsonl`. Скопируйте `.env.example` в `.env` и заполните `CHALLENGE_URL` и `CHALLENGE_KEY` значениями от преподавателя. ФИО и группу скрипт спросит при запуске. Для повторных сдач их можно задать в `STUDENT_FULL_NAME` и `STUDENT_GROUP`.

@@ -1,0 +1,14 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+transformers==4.51.3
+colpali-engine==0.3.10
+peft==0.15.2
+accelerate==1.6.0
+huggingface-hub==0.36.2
+sentencepiece==0.2.1
+numpy==2.1.3
+pandas==2.3.3
+pillow==13.0.0
+httpx==0.28.1
+python-dotenv==1.2.4
